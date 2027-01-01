@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysPulse — Linux System Optimizer</title>
+  <link rel="stylesheet" href="bootstrap.min.css" />
+  <link rel="stylesheet" href="styles/theme.css" />
+</head>
+<body>
+  <!-- Top-Right Toast Container -->
+  <div id="spToastContainer" class="sp-toast-container"></div>
+
+  <div class="sp-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebarMount" class="sp-sidebar"></aside>
+
+    <!-- Main Workspace -->
+    <div class="sp-main">
+      <!-- Top Bar -->
+      <header class="sp-topbar">
+        <div>
+          <h5 id="pageTitle" class="mb-0" style="font-size:16px; font-weight:500;">Live Health</h5>
+          <div id="pageSubtitle" class="text-secondary" style="font-size:12px;">System health reports, hardware &amp; software records, and process telemetry</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span id="navOverlapBadge" class="sp-badge sp-badge-ok">Overlap: Healthy</span>
+          <sp-button variant="neutral" size="sm" icon="refresh" label="Rescan System" onclick="triggerRescan()"></sp-button>
+        </div>
+      </header>
+
+      <main class="sp-content">
+        <!-- VIEW 1: Live Health & System Reports -->
+        <section id="view-overview" class="sp-view active">
+          <div id="kpiRow" class="row g-3 mb-3"></div>
+
+          <!-- Real-Time CPU & RAM Graph -->
+          <div class="sp-card p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div>
+                <h6 class="mb-0" style="font-size:14px;">Live CPU &amp; RAM Utilization Graph</h6>
+                <div class="text-secondary" style="font-size:12px;">Real-time 2-second rolling telemetry (last 60 seconds)</div>
+              </div>
+              <div class="d-flex align-items-center gap-3 small">
+                <span class="d-inline-flex align-items-center gap-1">
+                  <span style="width:10px; height:10px; border-radius:2px; background:#0f766e; display:inline-block;"></span>
+                  <span>CPU: <span id="chartCpuNow">--%</span></span>
+                </span>
+                <span class="d-inline-flex align-items-center gap-1">
+                  <span style="width:10px; height:10px; border-radius:2px; background:#0284c7; display:inline-block;"></span>
+                  <span>RAM: <span id="chartRamNow">--%</span></span>
+                </span>
+              </div>
+            </div>
+            <div style="width:100%; height:170px; background:#fafbfc; border:1px solid var(--sp-border); border-radius:8px; padding:8px;">
+              <svg id="liveChartSvg" viewBox="0 0 800 150" preserveAspectRatio="none" style="width:100%; height:100%; display:block;"></svg>
+            </div>
+          </div>
+
+          <!-- Full System Records & Health Report -->
+          <div class="sp-card p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 class="mb-0" style="font-size:14px;">System Health Report &amp; Records</h6>
+                <div class="text-secondary" style="font-size:12px;">Complete hardware, OS, disk, package ecosystem, and active daemon summary</div>
+              </div>
+              <sp-button variant="primary" size="sm" icon="fileText" label="Record Health Snapshot" onclick="recordHealthReport()"></sp-button>
+            </div>
+            <div id="systemRecordsGrid" class="row g-2"></div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-lg-5">
+              <div class="sp-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="mb-0" style="font-size:14px;">Resource Gauges</h6>
+                  <span class="sp-badge sp-badge-neutral">Live /proc</span>
+                </div>
+
+                <div class="mb-3">
+                  <div class="d-flex justify-content-between small mb-1"><span>RAM Usage</span><span id="lblRamBar" class="text-secondary">--</span></div>
+                  <div class="progress"><div id="barRam" class="progress-bar" style="width:0%; background:#0f766e;"></div></div>
+                </div>
+                <div class="mb-3">
+                  <div class="d-flex justify-content-between small mb-1"><span>Swap Usage</span><span id="lblSwapBar" class="text-secondary">--</span></div>
+                  <div class="progress"><div id="barSwap" class="progress-bar" style="width:0%; background:#d97706;"></div></div>
+                </div>
+                <div class="mb-3">
+                  <div class="d-flex justify-content-between small mb-1"><span>CPU Utilization</span><span id="lblCpuBar" class="text-secondary">--</span></div>
+                  <div class="progress"><div id="barCpu" class="progress-bar" style="width:0%; background:#0284c7;"></div></div>
+                </div>
+                <div class="mb-3">
+                  <div class="d-flex justify-content-between small mb-1"><span>Overlap / Contention</span><span id="lblOverlapBar" class="text-secondary">0/100</span></div>
+                  <div class="progress"><div id="barOverlap" class="progress-bar" style="width:0%; background:#dc2626;"></div></div>
+                </div>
+
+                <div id="overlapReasonsBox" class="mt-3"></div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
+                  <sp-button variant="neutral" size="sm" icon="copy" label="Inspect Duplicates" onclick="openDuplicatesView()"></sp-button>
+                  <sp-button variant="neutral" size="sm" icon="trash" label="Inspect Unused" onclick="openUnusedView()"></sp-button>
+                  <sp-button variant="primary" size="sm" icon="server" label="Optimize Services" onclick="navigateTo('services')"></sp-button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="sp-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="mb-0" style="font-size:14px;">Top Memory-Consuming Processes</h6>
+                  <span id="procCountBadge" class="sp-badge sp-badge-neutral">-- processes</span>
+                </div>
+                <div class="sp-table-wrap">
+                  <table class="sp-table">
+                    <thead>
+                      <tr><th>PID</th><th>Process</th><th>RAM (RSS)</th><th>Command</th></tr>
+                    </thead>
+                    <tbody id="procTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Telemetry History Records -->
+          <div class="sp-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="mb-0" style="font-size:14px;">Recent System Health History</h6>
+              <span class="sp-badge sp-badge-neutral">SQLite Telemetry</span>
+            </div>
+            <div class="sp-table-wrap" style="max-height:220px;">
+              <table class="sp-table">
+                <thead>
+                  <tr><th>Recorded</th><th>CPU %</th><th>RAM Used</th><th>Swap Used</th><th>Overlap</th><th>Summary</th></tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: Software & Duplicates -->
+        <section id="view-software" class="sp-view">
+          <div class="sp-card p-3 mb-3">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-4">
+                <input id="pkgSearch" type="search" class="form-control form-control-sm" placeholder="Search installed packages..." oninput="renderPackages()" />
+              </div>
+              <div class="col-md-3">
+                <select id="pkgFilter" class="form-select form-select-sm" onchange="renderPackages()">
+                  <option value="all">All Installed Software</option>
+                  <option value="dup">Duplicates Only (Double Installed)</option>
+                  <option value="unused">Unused Only (&gt;=14d idle)</option>
+                  <option value="snap">Snap Packages</option>
+                  <option value="apt">APT Manual Packages</option>
+                  <option value="flatpak">Flatpak Packages</option>
+                  <option value="local-bin">Local Binaries</option>
+                </select>
+              </div>
+              <div class="col-md-5 d-flex align-items-center justify-content-md-end gap-2">
+                <span id="pkgSummaryText" class="small text-secondary">Scanning...</span>
+                <sp-button variant="success" size="sm" icon="download" label="Update All" onclick="updateAllPkgs()"></sp-button>
+              </div>
+            </div>
+
+            <div class="row g-2 align-items-center mt-2 pt-2 border-top">
+              <div class="col-auto">
+                <select id="installSrc" class="form-select form-select-sm">
+                  <option value="apt">apt</option>
+                  <option value="snap">snap</option>
+                  <option value="flatpak">flatpak</option>
+                </select>
+              </div>
+              <div class="col">
+                <input id="installName" type="text" class="form-control form-control-sm" placeholder="Install package by name (e.g. htop, btop, vlc)..." />
+              </div>
+              <div class="col-auto">
+                <sp-button variant="success" size="sm" icon="plus" label="Install Package" onclick="installPkg()"></sp-button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-card p-3">
+            <div class="sp-table-wrap" style="max-height:480px;">
+              <table class="sp-table">
+                <thead>
+                  <tr><th>Package</th><th>Source</th><th>Version</th><th>Size</th><th>Status</th><th>Last Used</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody id="pkgTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: Background Services -->
+        <section id="view-services" class="sp-view">
+          <div class="sp-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h6 class="mb-0" style="font-size:14px;">Running System &amp; User Services</h6>
+                <div id="svcSummaryText" class="small text-secondary">Stop or disable idle background daemons to reduce RAM &amp; swap pressure.</div>
+              </div>
+              <sp-button variant="neutral" size="sm" icon="refresh" label="Refresh Services" onclick="triggerRescan()"></sp-button>
+            </div>
+            <div class="sp-table-wrap" style="max-height:520px;">
+              <table class="sp-table">
+                <thead>
+                  <tr><th>Service Unit</th><th>Scope</th><th>Category</th><th>RAM</th><th>Boot State</th><th class="text-end">Controls</th></tr>
+                </thead>
+                <tbody id="svcTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: Activity Logs (Proper Log Profile + Clarified Entries) -->
+        <section id="view-logs" class="sp-view">
+          <!-- Log Profile Card -->
+          <div class="sp-card p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 class="mb-0" style="font-size:14px;">Log Profile &amp; Storage</h6>
+                <div class="small text-secondary">Structured audit, telemetry, package, and service execution logs</div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <sp-button variant="neutral" size="sm" icon="refresh" label="Refresh Logs" onclick="fetchLogs()"></sp-button>
+                <sp-button variant="outline-danger" size="sm" icon="trash" label="Clear Log" onclick="clearLogs()"></sp-button>
+              </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-md-5">
+                <div class="sp-record-item">
+                  <div class="sp-record-k">Active Log File Path</div>
+                  <div id="logPathLabel" class="sp-record-v sp-mono text-truncate">--</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="sp-record-item">
+                  <div class="sp-record-k">Log Directory</div>
+                  <div id="logDirLabel" class="sp-record-v sp-mono text-truncate">--</div>
+                </div>
+              </div>
+              <div class="col-md-2">
+                <div class="sp-record-item">
+                  <div class="sp-record-k">Entries</div>
+                  <div id="logCountLabel" class="sp-record-v">0</div>
+                </div>
+              </div>
+              <div class="col-md-2">
+                <div class="sp-record-item">
+                  <div class="sp-record-k">File Size</div>
+                  <div id="logSizeLabel" class="sp-record-v">0 B</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-2 align-items-center">
+              <div class="col-md-4">
+                <select id="logSourceSelect" class="form-select form-select-sm" onchange="fetchLogs()">
+                  <option value="actions">Action &amp; Audit Logs (syspulse-actions.log)</option>
+                  <option value="daemon">Daemon Telemetry Logs (syspulsed.log)</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <select id="logLevelFilter" class="form-select form-select-sm" onchange="renderLogsTable()">
+                  <option value="ALL">All Levels</option>
+                  <option value="INFO">INFO</option>
+                  <option value="OK">OK</option>
+                  <option value="WARN">WARN</option>
+                  <option value="ERROR">ERROR</option>
+                </select>
+              </div>
+              <div class="col-md-5">
+                <input id="logSearchInput" type="search" class="form-control form-control-sm" placeholder="Filter log entries by category, package, or message..." oninput="renderLogsTable()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Clarified Structured Log Table -->
+          <div class="sp-card p-3">
+            <div class="sp-table-wrap" style="max-height:440px;">
+              <table class="sp-table">
+                <thead>
+                  <tr><th>Timestamp</th><th>Level</th><th>Category</th><th>Source</th><th>Clarified Message</th></tr>
+                </thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- License Modal -->
+  <div class="modal fade" id="licenseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title">SysPulse — Open-Source Licenses</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body small text-secondary">
+          <p><strong>SysPulse (MIT License)</strong><br />
+          Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software.</p>
+          <hr />
+          <p><strong>Third-Party Components</strong></p>
+          <ul class="ps-3 mb-0">
+            <li>Bootstrap 5.3.3 — MIT License</li>
+            <li>SQLite3 — Public Domain</li>
+            <li>OpenSSL — Apache License 2.0</li>
+            <li>GTK+ 3 &amp; WebKitGTK — LGPL</li>
+            <li>Ayatana AppIndicator3 — LGPL</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <sp-button variant="primary" size="sm" icon="check" label="Close" data-bs-dismiss="modal"></sp-button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="bootstrap.bundle.min.js"></script>
+  <script src="components/Icon.js"></script>
+  <script src="components/Button.js"></script>
+  <script src="components/Toast.js"></script>
+  <script src="components/StatCard.js"></script>
+  <script src="components/Sidebar.js"></script>
+
+  <script>
+    const VIEW_META = {
+      overview: { title: 'Live Health', subtitle: 'System health reports, hardware & software records, and process telemetry' },
+      software: { title: 'Software & Duplicates', subtitle: 'Audit installed APT, Snap, Flatpak, and local tools; remove unused or duplicate packages' },
+      services: { title: 'Background Services', subtitle: 'Control active systemd daemons consuming memory or slowing boot' },
+      logs: { title: 'Activity Logs', subtitle: 'Structured log profile with clarified action, audit, and telemetry records' }
+    };
+
+    const INDEX_TO_VIEW = ['overview', 'software', 'services', 'logs'];
+    let state = { packages: [], services: [], auditCounts: {}, metrics: null, history: [], logRows: [], chartCpu: [], chartRam: [], currentView: 'overview' };
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function sendMsg(payload) {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.syspulse) {
+        window.webkit.messageHandlers.syspulse.postMessage(JSON.stringify(payload));
+      }
+    }
+
+    function navigateTo(viewId) {
+      if (!VIEW_META[viewId]) viewId = 'overview';
+      state.currentView = viewId;
+      document.querySelectorAll('.sp-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewId));
+      window.AppSidebar.setActive(viewId);
+      document.getElementById('pageTitle').textContent = VIEW_META[viewId].title;
+      document.getElementById('pageSubtitle').textContent = VIEW_META[viewId].subtitle;
+      if (viewId === 'logs') fetchLogs();
+    }
+
+    window.syspulseSwitchTab = function (idx) {
+      navigateTo(INDEX_TO_VIEW[idx] || 'overview');
+    };
+
+    function openDuplicatesView() {
+      document.getElementById('pkgFilter').value = 'dup';
+      renderPackages();
+      navigateTo('software');
+    }
+
+    function openUnusedView() {
+      document.getElementById('pkgFilter').value = 'unused';
+      renderPackages();
+      navigateTo('software');
+    }
+
+    function triggerRescan() {
+      window.AppToast.show({ title: 'Rescanning System', message: 'Refreshing software inventory, services, and logs...', variant: 'info' });
+      sendMsg({ action: 'rescan' });
+    }
+
+    function recordHealthReport() {
+      sendMsg({ action: 'record_report' });
+    }
+
+    function fetchLogs() {
+      const source = document.getElementById('logSourceSelect').value;
+      sendMsg({ action: 'get_logs', source });
+    }
+
+    function clearLogs() {
+      const source = document.getElementById('logSourceSelect').value;
+      if (!confirm(`Clear ${source} log file?`)) return;
+      sendMsg({ action: 'clear_logs', source });
+    }
+
+    function parseLogLine(line) {
+      const parts = line.split(' | ').map(s => s.trim());
+      if (parts.length >= 5) {
+        return { ts: parts[0], level: parts[1], category: parts[2], source: parts[3], message: parts.slice(4).join(' | ') };
+      }
+      return { ts: '-', level: 'INFO', category: 'GENERAL', source: 'syspulse', message: line };
+    }
+
+    window.syspulseUpdateLogs = function (payload) {
+      document.getElementById('logPathLabel').textContent = payload.path || '--';
+      document.getElementById('logDirLabel').textContent = payload.dir || '--';
+      document.getElementById('logSizeLabel').textContent = payload.size || '0 B';
+
+      const lines = (payload.content || '').split('\n').map(l => l.trim()).filter(Boolean).reverse();
+      state.logRows = lines.map(parseLogLine);
+      document.getElementById('logCountLabel').textContent = String(state.logRows.length);
+      document.getElementById('pillLogs').textContent = String(state.logRows.length);
+      renderLogsTable();
+    };
+
+    function renderLogsTable() {
+      const lvlFilter = document.getElementById('logLevelFilter').value;
+      const q = document.getElementById('logSearchInput').value.trim().toLowerCase();
+      const filtered = state.logRows.filter(r => {
+        if (lvlFilter !== 'ALL' && r.level !== lvlFilter) return false;
+        if (q && !`${r.category} ${r.source} ${r.message}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        document.getElementById('logsTableBody').innerHTML = `<tr><td colspan="5" class="text-center text-secondary py-4">No matching log entries.</td></tr>`;
+        return;
+      }
+
+      document.getElementById('logsTableBody').innerHTML = filtered.map(r => {
+        const badgeCls = r.level === 'ERROR' ? 'sp-badge-danger'
+          : (r.level === 'WARN' ? 'sp-badge-warn'
+          : (r.level === 'OK' ? 'sp-badge-ok' : 'sp-badge-neutral'));
+        return `<tr>
+          <td class="sp-mono text-secondary text-nowrap">${esc(r.ts)}</td>
+          <td><span class="sp-badge ${badgeCls}">${esc(r.level)}</span></td>
+          <td><span class="sp-badge sp-badge-neutral">${esc(r.category)}</span></td>
+          <td class="sp-mono text-secondary">${esc(r.source)}</td>
+          <td>${esc(r.message)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderSystemRecords() {
+      const m = state.metrics;
+      if (!m) return;
+      const a = state.auditCounts;
+      const recs = [
+        { k: 'Operating System', v: m.os_name || 'Linux' },
+        { k: 'Hostname & Arch', v: `${m.hostname || 'host'} (${m.arch || 'x86_64'})` },
+        { k: 'Kernel Version', v: m.kernel || '--' },
+        { k: 'Root Disk Usage', v: `${m.disk_used || '--'} / ${m.disk_total || '--'} (${m.disk_free || '--'} free)` },
+        { k: 'CPU & Load Avg', v: `${m.cores} cores • ${m.load_1m.toFixed(2)} / ${m.load_5m.toFixed(2)} / ${m.load_15m.toFixed(2)}` },
+        { k: 'System Uptime', v: m.uptime || '--' },
+        { k: 'Package Breakdown', v: `APT ${a.apt || 0} • Snap ${a.snap || 0} • Flatpak ${a.flatpak || 0} • Local ${a.local || 0}` },
+        { k: 'Running Services', v: `${state.services.length} active (${a.heavy || 0} heavy/optional)` }
+      ];
+      document.getElementById('systemRecordsGrid').innerHTML = recs.map(r => `
+        <div class="col-6 col-md-4 col-xl-3">
+          <div class="sp-record-item h-100">
+            <div class="sp-record-k">${esc(r.k)}</div>
+            <div class="sp-record-v">${esc(r.v)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.syspulseUpdateMetrics = function (m) {
+      state.metrics = m;
+      document.getElementById('sideHostName').textContent = m.hostname || 'Linux Host';
+      document.getElementById('sideOsLabel').textContent = m.os_name || 'Linux';
+
+      document.getElementById('kpiRam').textContent = m.ram_used;
+      document.getElementById('kpiRamSub').textContent = `${m.ram_pct.toFixed(1)}% of ${m.ram_total}`;
+      document.getElementById('kpiCpu').textContent = `${m.cpu_pct.toFixed(1)}%`;
+      document.getElementById('kpiCpuSub').textContent = `Load ${m.load_1m.toFixed(2)} (${m.cores} cores)`;
+      document.getElementById('kpiOverlap').textContent = `${m.overlap_score}/100`;
+      document.getElementById('kpiOverlapSub').textContent = m.is_overlapping ? 'Contention active' : 'Balanced';
+      document.getElementById('pillOverlap').textContent = `${m.overlap_score}%`;
+
+      const navOv = document.getElementById('navOverlapBadge');
+      navOv.textContent = m.is_overlapping ? `Overlap Alert: ${m.overlap_score}/100` : 'Overlap: Healthy';
+      navOv.className = 'sp-badge ' + (m.is_overlapping ? 'sp-badge-danger' : 'sp-badge-ok');
+
+      document.getElementById('lblRamBar').textContent = `${m.ram_used} / ${m.ram_total} (${m.ram_pct.toFixed(1)}%)`;
+      document.getElementById('barRam').style.width = `${Math.min(100, m.ram_pct)}%`;
+      document.getElementById('lblSwapBar').textContent = `${m.swap_used} / ${m.swap_total}`;
+      document.getElementById('barSwap').style.width = `${Math.min(100, m.swap_pct)}%`;
+      document.getElementById('lblCpuBar').textContent = `${m.cpu_pct.toFixed(1)}%`;
+      document.getElementById('barCpu').style.width = `${Math.min(100, m.cpu_pct)}%`;
+      document.getElementById('lblOverlapBar').textContent = `${m.overlap_score}/100`;
+      document.getElementById('barOverlap').style.width = `${Math.min(100, m.overlap_score)}%`;
+
+      const reasonsEl = document.getElementById('overlapReasonsBox');
+      if (!m.reasons || m.reasons.length === 0) {
+        reasonsEl.innerHTML = `<div class="p-2 rounded border" style="background:var(--sp-green-soft); border-color:#bbf7d0; color:var(--sp-green); font-size:12.5px;">System healthy — no active resource contention detected.</div>`;
+      } else {
+        reasonsEl.innerHTML = m.reasons.map(r => `<div class="p-2 mb-2 rounded border" style="background:var(--sp-amber-soft); border-color:#fde68a; color:var(--sp-amber); font-size:12.5px;">${esc(r)}</div>`).join('');
+      }
+
+      document.getElementById('procCountBadge').textContent = `${m.process_count} processes`;
+      document.getElementById('procTableBody').innerHTML = (m.top_processes || []).map(p =>
+        `<tr><td>${p.pid}</td><td>${esc(p.name)}</td><td>${esc(p.rss)}</td><td class="text-secondary text-truncate" style="max-width:340px;">${esc(p.cmdline)}</td></tr>`
+      ).join('');
+
+      state.chartCpu.push(m.cpu_pct);
+      state.chartRam.push(m.ram_pct);
+      if (state.chartCpu.length > 30) state.chartCpu.shift();
+      if (state.chartRam.length > 30) state.chartRam.shift();
+      renderLiveChart(m.cpu_pct, m.ram_pct);
+
+      if (m.history) {
+        state.history = m.history;
+        document.getElementById('historyTableBody').innerHTML = m.history.map(h => `
+          <tr>
+            <td class="sp-mono text-secondary">${esc(h.ts)}</td>
+            <td>${h.cpu.toFixed(1)}%</td>
+            <td>${esc(h.ram)}</td>
+            <td>${esc(h.swap)}</td>
+            <td><span class="sp-badge ${h.overlap >= 35 ? 'sp-badge-warn' : 'sp-badge-ok'}">${h.overlap}/100</span></td>
+            <td class="text-secondary text-truncate" style="max-width:320px;">${esc(h.summary || 'Healthy')}</td>
+          </tr>
+        `).join('');
+      }
+
+      renderSystemRecords();
+    };
+
+    function renderLiveChart(cpuNow, ramNow) {
+      document.getElementById('chartCpuNow').textContent = `${cpuNow.toFixed(1)}%`;
+      document.getElementById('chartRamNow').textContent = `${ramNow.toFixed(1)}%`;
+
+      const svg = document.getElementById('liveChartSvg');
+      if (!svg) return;
+      const W = 800, H = 150, padL = 34, padR = 10, padT = 10, padB = 14;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const makePoints = (arr) => {
+        if (arr.length === 0) return '';
+        if (arr.length === 1) {
+          const y = padT + plotH * (1 - Math.min(100, Math.max(0, arr[0])) / 100);
+          return `${padL},${y.toFixed(1)} ${(padL + plotW).toFixed(1)},${y.toFixed(1)}`;
+        }
+        return arr.map((v, i) => {
+          const x = padL + (i / (arr.length - 1)) * plotW;
+          const y = padT + plotH * (1 - Math.min(100, Math.max(0, v)) / 100);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+      };
+
+      const ramPts = makePoints(state.chartRam);
+      const cpuPts = makePoints(state.chartCpu);
+      const baseY = (padT + plotH).toFixed(1);
+      const cpuArea = cpuPts ? `${padL},${baseY} ${cpuPts} ${(padL + plotW).toFixed(1)},${baseY}` : '';
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${padT}" x2="${padL + plotW}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+        <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${padL + plotW}" y2="${padT + plotH * 0.5}" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+        <line x1="${padL}" y1="${baseY}" x2="${padL + plotW}" y2="${baseY}" stroke="#cbd5e1"/>
+        <text x="4" y="${padT + 4}" font-size="10" fill="#64748b">100%</text>
+        <text x="8" y="${padT + plotH * 0.5 + 4}" font-size="10" fill="#64748b">50%</text>
+        <text x="12" y="${baseY}" font-size="10" fill="#64748b">0%</text>
+        ${cpuArea ? `<polygon points="${cpuArea}" fill="rgba(15, 118, 110, 0.12)"/>` : ''}
+        ${ramPts ? `<polyline fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${ramPts}"/>` : ''}
+        ${cpuPts ? `<polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${cpuPts}"/>` : ''}
+      `;
+    }
+
+    window.syspulseUpdateAudit = function (a) {
+      state.packages = a.packages || [];
+      state.services = a.services || [];
+      state.auditCounts = {
+        apt: a.apt_count,
+        snap: a.snap_count,
+        flatpak: a.flatpak_count,
+        local: a.local_count,
+        heavy: a.heavy_services
+      };
+
+      document.getElementById('kpiDup').textContent = `${a.dup_groups} groups`;
+      document.getElementById('kpiDupSub').textContent = 'Multi-source overlap';
+      document.getElementById('kpiUnused').textContent = `${a.unused_count}`;
+      document.getElementById('kpiUnusedSub').textContent = `${a.reclaimable} reclaimable`;
+      document.getElementById('kpiSvc').textContent = `${a.heavy_services} heavy`;
+      document.getElementById('kpiSvcSub').textContent = `${a.services.length} running total`;
+
+      document.getElementById('pillDup').textContent = String(a.dup_groups);
+      document.getElementById('pillSvc').textContent = String(a.heavy_services);
+      document.getElementById('pkgSummaryText').textContent = `${state.packages.length} total | ${a.dup_groups} duplicate groups | ${a.unused_count} unused (${a.reclaimable})`;
+
+      renderPackages();
+      renderServices();
+      renderSystemRecords();
+    };
+
+    function renderLiveChart(cpuNow, ramNow) {
+      document.getElementById('chartCpuNow').textContent = `${cpuNow.toFixed(1)}%`;
+      document.getElementById('chartRamNow').textContent = `${ramNow.toFixed(1)}%`;
+
+      const svg = document.getElementById('liveChartSvg');
+      if (!svg) return;
+      const W = 800, H = 150, padL = 34, padR = 10, padT = 10, padB = 14;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const makePoints = (arr) => {
+        if (arr.length === 0) return '';
+        if (arr.length === 1) {
+          const y = padT + plotH * (1 - Math.min(100, Math.max(0, arr[0])) / 100);
+          return `${padL},${y.toFixed(1)} ${(padL + plotW).toFixed(1)},${y.toFixed(1)}`;
+        }
+        return arr.map((v, i) => {
+          const x = padL + (i / (arr.length - 1)) * plotW;
+          const y = padT + plotH * (1 - Math.min(100, Math.max(0, v)) / 100);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+      };
+
+      const ramPts = makePoints(state.chartRam);
+      const cpuPts = makePoints(state.chartCpu);
+      const baseY = (padT + plotH).toFixed(1);
+      const cpuArea = cpuPts ? `${padL},${baseY} ${cpuPts} ${(padL + plotW).toFixed(1)},${baseY}` : '';
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${padT}" x2="${padL + plotW}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+        <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${padL + plotW}" y2="${padT + plotH * 0.5}" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+        <line x1="${padL}" y1="${baseY}" x2="${padL + plotW}" y2="${baseY}" stroke="#cbd5e1"/>
+        <text x="4" y="${padT + 4}" font-size="10" fill="#64748b">100%</text>
+        <text x="8" y="${padT + plotH * 0.5 + 4}" font-size="10" fill="#64748b">50%</text>
+        <text x="12" y="${baseY}" font-size="10" fill="#64748b">0%</text>
+        ${cpuArea ? `<polygon points="${cpuArea}" fill="rgba(15, 118, 110, 0.12)"/>` : ''}
+        ${ramPts ? `<polyline fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${ramPts}"/>` : ''}
+        ${cpuPts ? `<polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${cpuPts}"/>` : ''}
+      `;
+    }
+
+    function renderPackages() {
+      const q = document.getElementById('pkgSearch').value.trim().toLowerCase();
+      const f = document.getElementById('pkgFilter').value;
+      const rows = state.packages.filter(p => {
+        if (f === 'dup' && !p.is_duplicate) return false;
+        if (f === 'unused' && !p.is_unused) return false;
+        if ((f === 'snap' || f === 'apt' || f === 'flatpak' || f === 'local-bin') && p.source !== f) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !p.summary.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('pkgTableBody').innerHTML = rows.slice(0, 350).map(p => {
+        let badges = `<span class="sp-badge ${p.is_unused ? 'sp-badge-warn' : 'sp-badge-ok'}">${esc(p.status)}</span>`;
+        if (p.is_duplicate) badges += ` <span class="sp-badge sp-badge-danger">DUP:${esc(p.dup_group)}</span>`;
+        const canUpdate = (p.source === 'apt' || p.source === 'snap' || p.source === 'flatpak');
+        const updBtn = canUpdate
+          ? window.AppButton.html({ label: 'Update', variant: 'outline-success', size: 'sm', icon: 'download', onClick: `pkgAction('update','${esc(p.source)}','${esc(p.name)}')` })
+          : '';
+        const remBtn = window.AppButton.html({ label: 'Uninstall', variant: 'outline-danger', size: 'sm', icon: 'trash', onClick: `pkgAction('uninstall','${esc(p.source)}','${esc(p.name)}')` });
+
+        return `<tr>
+          <td><div>${esc(p.name)}</div><div class="small text-secondary text-truncate" style="max-width:250px;">${esc(p.summary)}</div></td>
+          <td><span class="sp-badge sp-badge-neutral">${esc(p.source)}</span></td>
+          <td class="small text-secondary">${esc(p.version)}</td>
+          <td>${esc(p.size)}</td>
+          <td>${badges}</td>
+          <td class="small">${esc(p.last_used)}</td>
+          <td class="text-end text-nowrap"><div class="d-inline-flex gap-1">${updBtn}${remBtn}</div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderServices() {
+      document.getElementById('svcTableBody').innerHTML = state.services.map(s => {
+        const catBadge = s.category === 'heavy-dev' ? 'sp-badge-danger'
+          : (s.category === 'optional-bg' ? 'sp-badge-warn'
+          : (s.category === 'essential' ? 'sp-badge-ok' : 'sp-badge-neutral'));
+        const stopBtn = window.AppButton.html({ label: 'Stop', variant: 'warning', size: 'sm', icon: 'power', onClick: `svcAction('stop','${esc(s.unit)}','${esc(s.scope)}','${esc(s.category)}')` });
+        const disBtn = window.AppButton.html({ label: 'Stop & Disable', variant: 'danger', size: 'sm', icon: 'x', onClick: `svcAction('stop-disable','${esc(s.unit)}','${esc(s.scope)}','${esc(s.category)}')` });
+
+        return `<tr>
+          <td><div>${esc(s.unit)}</div><div class="small text-secondary text-truncate" style="max-width:260px;">${esc(s.description)}</div></td>
+          <td><span class="sp-badge sp-badge-neutral">${esc(s.scope)}</span></td>
+          <td><span class="sp-badge ${catBadge}">${esc(s.category)}</span></td>
+          <td>${esc(s.ram)}</td>
+          <td class="small">${esc(s.boot_state)}</td>
+          <td class="text-end text-nowrap"><div class="d-inline-flex gap-1">${stopBtn}${disBtn}</div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function installPkg() {
+      const source = document.getElementById('installSrc').value;
+      const name = document.getElementById('installName').value.trim();
+      if (!name) {
+        return window.AppToast.show({ title: 'Validation Error', message: 'Enter a package name to install.', variant: 'warning' });
+      }
+      window.AppToast.show({ title: 'Installing Package', message: `Installing ${source}:${name}...`, variant: 'info' });
+      sendMsg({ action: 'install', source, name });
+    }
+
+    function updateAllPkgs() {
+      window.AppToast.show({ title: 'Updating Software', message: 'Running package updates across enabled ecosystems...', variant: 'info' });
+      sendMsg({ action: 'update_all' });
+    }
+
+    function pkgAction(action, source, name) {
+      if (action === 'uninstall' && !confirm(`Uninstall ${name} (${source})?`)) return;
+      window.AppToast.show({
+        title: action === 'uninstall' ? 'Uninstalling Package' : 'Updating Package',
+        message: `${source}:${name}`,
+        variant: action === 'uninstall' ? 'warning' : 'info'
+      });
+      sendMsg({ action, source, name });
+    }
+
+    function svcAction(op, unit, scope, category) {
+      if (category === 'essential' && !confirm(`'${unit}' is an ESSENTIAL Linux service. Continue with ${op}?`)) return;
+      window.AppToast.show({ title: 'Service Control', message: `Running ${op} on ${unit}`, variant: 'info' });
+      sendMsg({ action: 'service', op, unit, scope });
+    }
+
+    window.syspulseActionResult = function (res) {
+      window.AppToast.show({
+        title: res.title || 'SysPulse',
+        message: res.message || '',
+        variant: res.variant || 'info'
+      });
+      if (state.currentView === 'logs') fetchLogs();
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.AppSidebar.mount('sidebarMount', navigateTo);
+      document.getElementById('kpiRow').innerHTML = [
+        window.AppStatCard.render({ idVal: 'kpiRam', idSub: 'kpiRamSub', label: 'RAM Used', icon: 'cpu' }),
+        window.AppStatCard.render({ idVal: 'kpiCpu', idSub: 'kpiCpuSub', label: 'CPU Load', icon: 'activity' }),
+        window.AppStatCard.render({ idVal: 'kpiOverlap', idSub: 'kpiOverlapSub', label: 'Overlap', icon: 'layers' }),
+        window.AppStatCard.render({ idVal: 'kpiDup', idSub: 'kpiDupSub', label: 'Duplicates', icon: 'copy' }),
+        window.AppStatCard.render({ idVal: 'kpiUnused', idSub: 'kpiUnusedSub', label: 'Unused Apps', icon: 'trash' }),
+        window.AppStatCard.render({ idVal: 'kpiSvc', idSub: 'kpiSvcSub', label: 'BG Services', icon: 'server' })
+      ].join('');
+      sendMsg({ action: 'ready' });
+    });
+  </script>
+</body>
+</html>

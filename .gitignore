@@ -1,0 +1,6 @@
+build/
+*.o
+*.a
+*.db
+*.db-shm
+*.db-wal
