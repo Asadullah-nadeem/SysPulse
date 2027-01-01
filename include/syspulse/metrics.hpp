@@ -55,6 +55,7 @@ struct SystemMetrics {
 CpuSnapshot read_cpu_snapshot();
 double compute_cpu_percent(const CpuSnapshot& prev, const CpuSnapshot& curr);
 
+SystemMetrics collect_fast_metrics(CpuSnapshot* prev_cpu_opt = nullptr);
 SystemMetrics collect_metrics(CpuSnapshot* prev_cpu_opt = nullptr, int top_n = 15);
 std::vector<ProcessInfo> list_all_processes();
 

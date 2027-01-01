@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
         }
 
         if (run_once) break;
-        for (int i = 0; i < 5 && g_running.load(); ++i) {
+        for (int i = 0; i < 15 && g_running.load(); ++i) {
             std::this_thread::sleep_for(std::chrono::seconds(1));
         }
     }

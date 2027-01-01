@@ -67,6 +67,10 @@ if [[ "$SYSTEM_INSTALL" == false ]]; then
         echo "# Added by SysPulse installer" >> "$HOME/.zshrc"
         echo "$PATH_LINE" >> "$HOME/.zshrc"
     fi
+    mkdir -p "$HOME/.config/environment.d"
+    cat > "$HOME/.config/environment.d/syspulse.conf" <<EOF
+PATH=$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+EOF
 fi
 
 echo "==> Installing systemd user daemon (syspulsed.service)..."

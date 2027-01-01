@@ -239,6 +239,22 @@ std::vector<ProcessInfo> list_all_processes() {
     return procs;
 }
 
+SystemMetrics collect_fast_metrics(CpuSnapshot* prev_cpu_opt) {
+    SystemMetrics m;
+    CpuSnapshot snap1 = prev_cpu_opt ? *prev_cpu_opt : read_cpu_snapshot();
+    if (!prev_cpu_opt || prev_cpu_opt->total == 0) {
+        snap1 = read_cpu_snapshot();
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    CpuSnapshot snap2 = read_cpu_snapshot();
+    m.cpu_pct = compute_cpu_percent(snap1, snap2);
+    if (prev_cpu_opt) *prev_cpu_opt = snap2;
+
+    read_meminfo(m);
+    read_load_and_uptime(m);
+    return m;
+}
+
 SystemMetrics collect_metrics(CpuSnapshot* prev_cpu_opt, int top_n) {
     SystemMetrics m;
     CpuSnapshot snap1 = prev_cpu_opt ? *prev_cpu_opt : read_cpu_snapshot();

@@ -62,6 +62,15 @@ int main() {
         auto map = db.load_app_usage();
         assert(map.count("htop") == 1);
         assert(map["htop"].peak_rss_kb == 4096);
+
+        assert(db.add_notification("warning", "CRASH", "Test Alert", "Crash alert stored"));
+        assert(db.unread_notification_count() == 1);
+        auto notifs = db.list_notifications(10);
+        assert(notifs.size() == 1 && notifs[0].title == "Test Alert");
+        assert(db.mark_notifications_read());
+        assert(db.unread_notification_count() == 0);
+        assert(db.clear_notifications());
+        assert(db.list_notifications(10).empty());
     }
 
     fs::remove(tmp_db, ec);

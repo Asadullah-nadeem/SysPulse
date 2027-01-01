@@ -1,6 +1,9 @@
 build/
+dist/
 *.o
 *.a
 *.db
 *.db-shm
 *.db-wal
+.vscode/
+.DS_Store

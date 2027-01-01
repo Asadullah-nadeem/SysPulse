@@ -34,11 +34,17 @@ I built **SysPulse** as a fast, zero-bloat, open-source Linux utility written in
 - Lists running `systemd` (system & user) services with actual memory usage and impact categorization (`heavy-dev`, `optional-bg`, `essential`, `other`).
 - Stop or disable unneeded startup services in one click (with safety confirmations for essential desktop units).
 
-### 4. Structured Activity Logs
-- Dedicated log directory (`$XDG_STATE_HOME/syspulse/logs/`) separating action/audit logs (`syspulse-actions.log`) from daemon telemetry logs (`syspulsed.log`).
-- Filterable log viewer inside the sidebar (`ALL`, `INFO`, `OK`, `WARN`, `ERROR`) and via `syspulse logs`.
+### 4. Startup Apps, Cron Jobs & Storage Cleanup
+- **Startup Apps:** Inspect and toggle login autostart `.desktop` entries (`~/.config/autostart` & `/etc/xdg/autostart`).
+- **Cron Jobs:** View system cron schedules and create, pause, or delete user `crontab` tasks directly from the GUI or CLI.
+- **Storage & Cleanup:** Audit user cache, desktop trash, APT archives, and systemd journal usage with safe one-click cleanup.
 
-### 5. Dual Mode: GUI + Global CLI
+### 5. Notifications Center & Manual-Only Settings
+- **Notifications Page:** Centralized alert viewer (`Select All`, `Mark All Read`, `Copy All`, `Clear All`, and per-item Copy) backed by SQLite + native Top-Right toasts and desktop notifications (`notify-send`).
+- **Settings:** Enforces manual-only software updates, zero automatic repository pulls, configurable idle thresholds, and optional crash-popup routing.
+- **Activity Logs:** Dedicated log directory (`$XDG_STATE_HOME/syspulse/logs/`) separating action/audit logs (`syspulse-actions.log`) from daemon telemetry logs (`syspulsed.log`).
+
+### 6. Dual Mode: GUI + Global CLI
 - Launch the GUI anytime via `syspulse gui` (single-instance socket raises the existing window without duplicating tray icons).
 - Run every audit, package operation, or service action from any terminal with the global `syspulse` command.
 
@@ -66,7 +72,9 @@ SysPulse/
 │   └── ui_main.cpp             # `syspulse-bar` AppIndicator + WebKitGTK desktop UI
 ├── tests/                      # CTest unit test suite
 ├── .github/                    # CI workflow, issue templates, PR template
+├── packaging/                  # Release packager (.deb, .tar.gz, SHA256SUMS)
 ├── install.sh / uninstall.sh   # Automated global PATH, systemd & autostart setup
+├── CHANGELOG.md                # Release changelog
 ├── LICENSE                     # MIT License
 ├── THIRD_PARTY_LICENSES.md     # Bundled & linked open-source licenses
 ├── SECURITY.md                 # Security design & vulnerability policy
@@ -77,7 +85,22 @@ SysPulse/
 
 ## Quick Start
 
-### Prerequisites (Ubuntu / Debian)
+### Option A: Install Prebuilt Release Package (Recommended)
+Download the latest `.deb` or `.tar.gz` archive from the [GitHub Releases](https://github.com/Asadullah-nadeem/SysPulse/releases) page:
+
+```bash
+# Ubuntu / Debian (.deb)
+sudo apt install ./syspulse_1.0.0_amd64.deb
+
+# Portable Tarball (.tar.gz)
+tar -xzf SysPulse-v1.0.0-linux-x86_64.tar.gz
+cd SysPulse-v1.0.0-linux-x86_64
+./install-release.sh
+```
+
+### Option B: Build from Source
+
+#### Prerequisites (Ubuntu / Debian)
 ```bash
 sudo apt-get update && sudo apt-get install -y \
   build-essential cmake pkg-config \
@@ -85,7 +108,7 @@ sudo apt-get update && sudo apt-get install -y \
   libayatana-appindicator3-dev libwebkit2gtk-4.1-dev
 ```
 
-### Clone, Build & Install Globally
+#### Clone, Build & Install Globally
 ```bash
 git clone https://github.com/Asadullah-nadeem/SysPulse.git
 cd SysPulse
