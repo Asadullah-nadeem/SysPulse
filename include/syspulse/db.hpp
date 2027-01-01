@@ -37,6 +37,16 @@ struct TelemetrySample {
     std::string alert_summary;
 };
 
+struct SystemNotification {
+    int64_t id = 0;
+    int64_t ts = 0;
+    std::string level;    // "error", "warning", "info", "success"
+    std::string category; // "CRASH", "WEBKIT", "OVERLAP", "PACKAGE", "SERVICE", "SYSTEM"
+    std::string title;
+    std::string message;
+    bool read = false;
+};
+
 class Database {
 public:
     explicit Database(const std::string& path);
@@ -75,6 +85,15 @@ public:
 
     bool set_pref(const std::string& key, const std::string& value);
     std::optional<std::string> get_pref(const std::string& key);
+
+    bool add_notification(const std::string& level,
+                          const std::string& category,
+                          const std::string& title,
+                          const std::string& message);
+    std::vector<SystemNotification> list_notifications(int limit = 60);
+    bool mark_notifications_read();
+    bool clear_notifications();
+    int unread_notification_count();
 
 private:
     bool init_schema();

@@ -24,6 +24,7 @@ add_library(syspulse_core STATIC
     src/metrics.cpp
     src/packages.cpp
     src/services.cpp
+    src/system_extras.cpp
 )
 
 target_include_directories(syspulse_core PUBLIC

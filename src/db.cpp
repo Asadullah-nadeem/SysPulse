@@ -136,6 +136,15 @@ bool Database::init_schema() {
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ts INTEGER NOT NULL,
+            level TEXT NOT NULL,
+            category TEXT NOT NULL,
+            title TEXT NOT NULL,
+            message TEXT NOT NULL,
+            read INTEGER NOT NULL DEFAULT 0
+        );
     )SQL";
     return exec_sql(schema);
 }
@@ -445,6 +454,70 @@ std::optional<std::string> Database::get_pref(const std::string& key) {
     }
     sqlite3_finalize(stmt);
     return val;
+}
+
+bool Database::add_notification(const std::string& level,
+                                const std::string& category,
+                                const std::string& title,
+                                const std::string& message) {
+    if (!db_) return false;
+    const char* sql = "INSERT INTO notifications(ts, level, category, title, message, read) VALUES(?,?,?,?,?,0);";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int64(stmt, 1, now_epoch());
+    sqlite3_bind_text(stmt, 2, level.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 3, category.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 4, title.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 5, message.c_str(), -1, SQLITE_TRANSIENT);
+    int rc = sqlite3_step(stmt);
+    sqlite3_finalize(stmt);
+
+    // Retain latest 150 notifications
+    exec_sql("DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 150);");
+    return rc == SQLITE_DONE;
+}
+
+std::vector<SystemNotification> Database::list_notifications(int limit) {
+    std::vector<SystemNotification> out;
+    if (!db_) return out;
+    const char* sql = "SELECT id, ts, level, category, title, message, read FROM notifications ORDER BY id DESC LIMIT ?;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) return out;
+    sqlite3_bind_int(stmt, 1, limit);
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        SystemNotification n;
+        n.id = sqlite3_column_int64(stmt, 0);
+        n.ts = sqlite3_column_int64(stmt, 1);
+        n.level = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+        n.category = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+        n.title = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
+        n.message = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
+        n.read = sqlite3_column_int(stmt, 6) != 0;
+        out.push_back(std::move(n));
+    }
+    sqlite3_finalize(stmt);
+    return out;
+}
+
+bool Database::mark_notifications_read() {
+    if (!db_) return false;
+    return exec_sql("UPDATE notifications SET read = 1 WHERE read = 0;");
+}
+
+bool Database::clear_notifications() {
+    if (!db_) return false;
+    return exec_sql("DELETE FROM notifications;");
+}
+
+int Database::unread_notification_count() {
+    if (!db_) return 0;
+    const char* sql = "SELECT COUNT(*) FROM notifications WHERE read = 0;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) != SQLITE_OK) return 0;
+    int cnt = 0;
+    if (sqlite3_step(stmt) == SQLITE_ROW) cnt = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return cnt;
 }
 
 } // namespace syspulse

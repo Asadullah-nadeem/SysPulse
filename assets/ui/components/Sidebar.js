@@ -8,13 +8,18 @@ window.AppSidebar = (function () {
       items: [
         { id: 'overview', title: 'Live Health', icon: 'dashboard', pillId: 'pillOverlap' },
         { id: 'software', title: 'Software & Duplicates', icon: 'package', pillId: 'pillDup' },
-        { id: 'services', title: 'Background Services', icon: 'server', pillId: 'pillSvc' }
+        { id: 'services', title: 'Background Services', icon: 'server', pillId: 'pillSvc' },
+        { id: 'startup', title: 'Startup Apps', icon: 'zap', pillId: 'pillStartup' },
+        { id: 'cron', title: 'Cron Jobs', icon: 'clock', pillId: 'pillCron' }
       ]
     },
     {
-      label: 'Diagnostics',
+      label: 'Diagnostics & Controls',
       items: [
-        { id: 'logs', title: 'Activity Logs', icon: 'fileText', pillId: 'pillLogs' }
+        { id: 'notifications', title: 'Notifications', icon: 'bell', pillId: 'pillNotif' },
+        { id: 'storage', title: 'Storage & Cleanup', icon: 'hardDrive', pillId: '' },
+        { id: 'logs', title: 'Activity Logs', icon: 'fileText', pillId: 'pillLogs' },
+        { id: 'settings', title: 'Settings', icon: 'settings', pillId: '' }
       ]
     }
   ];

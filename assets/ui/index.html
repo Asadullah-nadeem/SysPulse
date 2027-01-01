@@ -26,19 +26,24 @@
         <div class="d-flex align-items-center gap-2">
           <span id="navOverlapBadge" class="sp-badge sp-badge-ok">Overlap: Healthy</span>
           <sp-button variant="neutral" size="sm" icon="refresh" label="Rescan System" onclick="triggerRescan()"></sp-button>
+          <button type="button" class="sp-btn sp-btn-neutral sp-btn-sm" onclick="navigateTo('notifications')" id="notifBellBtn">
+            <span id="bellIconSlot"></span>
+            <span>Notifications</span>
+            <span id="notifUnreadBadge" class="sp-badge sp-badge-neutral" style="padding:1px 6px;">0</span>
+          </button>
         </div>
       </header>
 
       <main class="sp-content">
-        <!-- VIEW 1: Live Health & System Reports -->
+        <!-- VIEW 1: Live Health & System Reports (Cardless Clean Layout) -->
         <section id="view-overview" class="sp-view active">
-          <div id="kpiRow" class="row g-3 mb-3"></div>
+          <div id="kpiRow" class="row g-3 mb-4"></div>
 
-          <!-- Real-Time CPU & RAM Graph -->
-          <div class="sp-card p-3 mb-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <!-- Real-Time CPU & RAM Graph (Outside Any Card) -->
+          <div class="mb-4">
+            <div class="sp-section-head">
               <div>
-                <h6 class="mb-0" style="font-size:14px;">Live CPU &amp; RAM Utilization Graph</h6>
+                <h6 class="mb-0" style="font-size:14px;">Live CPU &amp; RAM Utilization</h6>
                 <div class="text-secondary" style="font-size:12px;">Real-time 2-second rolling telemetry (last 60 seconds)</div>
               </div>
               <div class="d-flex align-items-center gap-3 small">
@@ -52,31 +57,31 @@
                 </span>
               </div>
             </div>
-            <div style="width:100%; height:170px; background:#fafbfc; border:1px solid var(--sp-border); border-radius:8px; padding:8px;">
+            <div class="sp-chart-box">
               <svg id="liveChartSvg" viewBox="0 0 800 150" preserveAspectRatio="none" style="width:100%; height:100%; display:block;"></svg>
             </div>
           </div>
 
-          <!-- Full System Records & Health Report -->
-          <div class="sp-card p-3 mb-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <!-- System Health Report & Records (Outside Any Card) -->
+          <div class="mb-4">
+            <div class="sp-section-head">
               <div>
                 <h6 class="mb-0" style="font-size:14px;">System Health Report &amp; Records</h6>
-                <div class="text-secondary" style="font-size:12px;">Complete hardware, OS, disk, package ecosystem, and active daemon summary</div>
+                <div class="text-secondary" style="font-size:12px;">Hardware, OS, disk, package ecosystem, and active daemon summary</div>
               </div>
               <sp-button variant="primary" size="sm" icon="fileText" label="Record Health Snapshot" onclick="recordHealthReport()"></sp-button>
             </div>
             <div id="systemRecordsGrid" class="row g-2"></div>
           </div>
 
-          <div class="row g-3 mb-3">
+          <!-- Resource Gauges & Top Processes Side-by-Side (Cardless) -->
+          <div class="row g-3 mb-4">
             <div class="col-lg-5">
-              <div class="sp-card p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                  <h6 class="mb-0" style="font-size:14px;">Resource Gauges</h6>
-                  <span class="sp-badge sp-badge-neutral">Live /proc</span>
-                </div>
-
+              <div class="sp-section-head">
+                <h6 class="mb-0" style="font-size:14px;">Resource Allocation &amp; Contention</h6>
+                <span class="sp-badge sp-badge-neutral">Live /proc</span>
+              </div>
+              <div class="sp-gauges-panel">
                 <div class="mb-3">
                   <div class="d-flex justify-content-between small mb-1"><span>RAM Usage</span><span id="lblRamBar" class="text-secondary">--</span></div>
                   <div class="progress"><div id="barRam" class="progress-bar" style="width:0%; background:#0f766e;"></div></div>
@@ -105,30 +110,28 @@
             </div>
 
             <div class="col-lg-7">
-              <div class="sp-card p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                  <h6 class="mb-0" style="font-size:14px;">Top Memory-Consuming Processes</h6>
-                  <span id="procCountBadge" class="sp-badge sp-badge-neutral">-- processes</span>
-                </div>
-                <div class="sp-table-wrap">
-                  <table class="sp-table">
-                    <thead>
-                      <tr><th>PID</th><th>Process</th><th>RAM (RSS)</th><th>Command</th></tr>
-                    </thead>
-                    <tbody id="procTableBody"></tbody>
-                  </table>
-                </div>
+              <div class="sp-section-head">
+                <h6 class="mb-0" style="font-size:14px;">Top Memory-Consuming Processes</h6>
+                <span id="procCountBadge" class="sp-badge sp-badge-neutral">-- processes</span>
+              </div>
+              <div class="sp-table-wrap sp-table-wrap-compact">
+                <table class="sp-table">
+                  <thead>
+                    <tr><th>PID</th><th>Process</th><th>RAM (RSS)</th><th>Command</th></tr>
+                  </thead>
+                  <tbody id="procTableBody"></tbody>
+                </table>
               </div>
             </div>
           </div>
 
           <!-- Recent Telemetry History Records -->
-          <div class="sp-card p-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <div class="sp-section-head">
               <h6 class="mb-0" style="font-size:14px;">Recent System Health History</h6>
               <span class="sp-badge sp-badge-neutral">SQLite Telemetry</span>
             </div>
-            <div class="sp-table-wrap" style="max-height:220px;">
+            <div class="sp-table-wrap sp-table-wrap-compact" style="max-height:220px;">
               <table class="sp-table">
                 <thead>
                   <tr><th>Recorded</th><th>CPU %</th><th>RAM Used</th><th>Swap Used</th><th>Overlap</th><th>Summary</th></tr>
@@ -139,10 +142,10 @@
           </div>
         </section>
 
-        <!-- VIEW 2: Software & Duplicates -->
+        <!-- VIEW 2: Software & Duplicates (No Card Wrappers) -->
         <section id="view-software" class="sp-view">
-          <div class="sp-card p-3 mb-3">
-            <div class="row g-2 align-items-center">
+          <div class="mb-3">
+            <div class="row g-2 align-items-center mb-2">
               <div class="col-md-4">
                 <input id="pkgSearch" type="search" class="form-control form-control-sm" placeholder="Search installed packages..." oninput="renderPackages()" />
               </div>
@@ -163,7 +166,7 @@
               </div>
             </div>
 
-            <div class="row g-2 align-items-center mt-2 pt-2 border-top">
+            <div class="row g-2 align-items-center">
               <div class="col-auto">
                 <select id="installSrc" class="form-select form-select-sm">
                   <option value="apt">apt</option>
@@ -180,43 +183,144 @@
             </div>
           </div>
 
-          <div class="sp-card p-3">
-            <div class="sp-table-wrap" style="max-height:480px;">
-              <table class="sp-table">
-                <thead>
-                  <tr><th>Package</th><th>Source</th><th>Version</th><th>Size</th><th>Status</th><th>Last Used</th><th class="text-end">Actions</th></tr>
-                </thead>
-                <tbody id="pkgTableBody"></tbody>
-              </table>
-            </div>
+          <div class="sp-table-wrap">
+            <table class="sp-table">
+              <thead>
+                <tr><th>Package</th><th>Source</th><th>Version</th><th>Size</th><th>Status</th><th>Last Used</th><th class="text-end">Actions</th></tr>
+              </thead>
+              <tbody id="pkgTableBody"></tbody>
+            </table>
           </div>
         </section>
 
-        <!-- VIEW 3: Background Services -->
+        <!-- VIEW 3: Background Services (No Card Wrapper) -->
         <section id="view-services" class="sp-view">
-          <div class="sp-card p-3">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <div>
-                <h6 class="mb-0" style="font-size:14px;">Running System &amp; User Services</h6>
-                <div id="svcSummaryText" class="small text-secondary">Stop or disable idle background daemons to reduce RAM &amp; swap pressure.</div>
-              </div>
-              <sp-button variant="neutral" size="sm" icon="refresh" label="Refresh Services" onclick="triggerRescan()"></sp-button>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h6 class="mb-0" style="font-size:14px;">Running System &amp; User Services</h6>
+              <div id="svcSummaryText" class="small text-secondary">Stop or disable idle background daemons to reduce RAM &amp; swap pressure.</div>
             </div>
-            <div class="sp-table-wrap" style="max-height:520px;">
-              <table class="sp-table">
-                <thead>
-                  <tr><th>Service Unit</th><th>Scope</th><th>Category</th><th>RAM</th><th>Boot State</th><th class="text-end">Controls</th></tr>
-                </thead>
-                <tbody id="svcTableBody"></tbody>
-              </table>
-            </div>
+            <sp-button variant="neutral" size="sm" icon="refresh" label="Refresh Services" onclick="triggerRescan()"></sp-button>
+          </div>
+          <div class="sp-table-wrap">
+            <table class="sp-table">
+              <thead>
+                <tr><th>Service Unit</th><th>Scope</th><th>Category</th><th>RAM</th><th>Boot State</th><th class="text-end">Controls</th></tr>
+              </thead>
+              <tbody id="svcTableBody"></tbody>
+            </table>
           </div>
         </section>
 
-        <!-- VIEW 4: Activity Logs (Proper Log Profile + Clarified Entries) -->
+        <!-- VIEW 3B: Startup Apps -->
+        <section id="view-startup" class="sp-view">
+          <div class="sp-section-head">
+            <div>
+              <h6 class="mb-0" style="font-size:14px;">Login Startup Applications</h6>
+              <div class="small text-secondary">Control desktop programs launched automatically when you log in (~/.config/autostart &amp; /etc/xdg/autostart)</div>
+            </div>
+            <sp-button variant="neutral" size="sm" icon="refresh" label="Refresh Startup Apps" onclick="sendMsg({action:'refresh_extras'})"></sp-button>
+          </div>
+          <div class="sp-table-wrap">
+            <table class="sp-table">
+              <thead>
+                <tr><th>Application</th><th>Desktop File</th><th>Scope</th><th>Status</th><th>Command</th><th class="text-end">Action</th></tr>
+              </thead>
+              <tbody id="startupTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 3C: Cron Jobs -->
+        <section id="view-cron" class="sp-view">
+          <div class="mb-3">
+            <div class="sp-section-head">
+              <div>
+                <h6 class="mb-0" style="font-size:14px;">Scheduled Cron Jobs</h6>
+                <div class="small text-secondary">Inspect system cron schedules and create, pause, or delete user cron tasks</div>
+              </div>
+              <sp-button variant="neutral" size="sm" icon="refresh" label="Refresh Cron" onclick="sendMsg({action:'refresh_extras'})"></sp-button>
+            </div>
+            <div class="row g-2 align-items-center">
+              <div class="col-md-3">
+                <input id="cronScheduleInput" type="text" class="form-control form-control-sm sp-mono" placeholder="Schedule (e.g. */30 * * * * or @reboot)" />
+              </div>
+              <div class="col-md-7">
+                <input id="cronCommandInput" type="text" class="form-control form-control-sm sp-mono" placeholder="Command (e.g. syspulse scan >> ~/.local/state/syspulse/logs/cron.log 2>&1)" />
+              </div>
+              <div class="col-md-2 text-end">
+                <sp-button variant="success" size="sm" icon="plus" label="Add Cron Job" onclick="addCronJob()"></sp-button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-table-wrap">
+            <table class="sp-table">
+              <thead>
+                <tr><th>Scope</th><th>Schedule</th><th>Command</th><th>Source</th><th>Status</th><th class="text-end">Controls</th></tr>
+              </thead>
+              <tbody id="cronTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 3D: Storage & Cleanup -->
+        <section id="view-storage" class="sp-view">
+          <div class="sp-section-head">
+            <div>
+              <h6 class="mb-0" style="font-size:14px;">Storage &amp; Cache Cleanup</h6>
+              <div class="small text-secondary">Inspect temporary cache, desktop trash, APT archives, and system journal usage</div>
+            </div>
+            <sp-button variant="neutral" size="sm" icon="refresh" label="Re-measure Disk" onclick="sendMsg({action:'refresh_extras'})"></sp-button>
+          </div>
+          <div class="sp-table-wrap">
+            <table class="sp-table">
+              <thead>
+                <tr><th>Target</th><th>Path</th><th>Size</th><th>Privilege</th><th class="text-end">Action</th></tr>
+              </thead>
+              <tbody id="storageTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 3E: Dedicated Notifications Page -->
+        <section id="view-notifications" class="sp-view">
+          <div class="mb-3">
+            <div class="sp-section-head">
+              <div>
+                <h6 class="mb-0" style="font-size:14px;">System Notifications &amp; Error Center</h6>
+                <div class="small text-secondary" id="notifSummaryText">All stored system crashes, overlap alerts, and operation statuses</div>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <sp-button id="btnSelectAllNotif" variant="neutral" size="sm" icon="check" label="Select All" onclick="toggleSelectAllNotifs()"></sp-button>
+                <sp-button variant="primary" size="sm" icon="check" label="Mark All Read" onclick="markAllNotifsRead()"></sp-button>
+                <sp-button variant="success" size="sm" icon="copy" label="Copy All" onclick="copyAllNotifs()"></sp-button>
+                <sp-button variant="danger" size="sm" icon="trash" label="Clear All" onclick="confirmClearNotifications()"></sp-button>
+              </div>
+            </div>
+
+            <div class="row g-2 align-items-center">
+              <div class="col-md-3">
+                <select id="notifLevelFilter" class="form-select form-select-sm" onchange="renderNotificationsPage()">
+                  <option value="ALL">All Notifications</option>
+                  <option value="UNREAD">Unread Only</option>
+                  <option value="danger">Errors Only</option>
+                  <option value="warning">Warnings Only</option>
+                  <option value="success">Completed Only</option>
+                </select>
+              </div>
+              <div class="col-md-9">
+                <input id="notifSearchInput" type="search" class="form-control form-control-sm" placeholder="Search notifications by title, category, or details..." oninput="renderNotificationsPage()" />
+              </div>
+            </div>
+          </div>
+
+          <div id="notifPageList" class="d-flex flex-column gap-2"></div>
+        </section>
+
+        <!-- VIEW 4: Activity Logs (No Card Wrappers) -->
         <section id="view-logs" class="sp-view">
-          <!-- Log Profile Card -->
-          <div class="sp-card p-3 mb-3">
+          <div class="mb-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div>
                 <h6 class="mb-0" style="font-size:14px;">Log Profile &amp; Storage</h6>
@@ -230,25 +334,25 @@
 
             <div class="row g-2 mb-3">
               <div class="col-md-5">
-                <div class="sp-record-item">
+                <div class="sp-record-item" style="background:var(--sp-surface);">
                   <div class="sp-record-k">Active Log File Path</div>
                   <div id="logPathLabel" class="sp-record-v sp-mono text-truncate">--</div>
                 </div>
               </div>
               <div class="col-md-3">
-                <div class="sp-record-item">
+                <div class="sp-record-item" style="background:var(--sp-surface);">
                   <div class="sp-record-k">Log Directory</div>
                   <div id="logDirLabel" class="sp-record-v sp-mono text-truncate">--</div>
                 </div>
               </div>
               <div class="col-md-2">
-                <div class="sp-record-item">
+                <div class="sp-record-item" style="background:var(--sp-surface);">
                   <div class="sp-record-k">Entries</div>
                   <div id="logCountLabel" class="sp-record-v">0</div>
                 </div>
               </div>
               <div class="col-md-2">
-                <div class="sp-record-item">
+                <div class="sp-record-item" style="background:var(--sp-surface);">
                   <div class="sp-record-k">File Size</div>
                   <div id="logSizeLabel" class="sp-record-v">0 B</div>
                 </div>
@@ -277,15 +381,92 @@
             </div>
           </div>
 
-          <!-- Clarified Structured Log Table -->
-          <div class="sp-card p-3">
-            <div class="sp-table-wrap" style="max-height:440px;">
-              <table class="sp-table">
-                <thead>
-                  <tr><th>Timestamp</th><th>Level</th><th>Category</th><th>Source</th><th>Clarified Message</th></tr>
-                </thead>
-                <tbody id="logsTableBody"></tbody>
-              </table>
+          <div class="sp-table-wrap">
+            <table class="sp-table">
+              <thead>
+                <tr><th>Timestamp</th><th>Level</th><th>Category</th><th>Source</th><th>Clarified Message</th></tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 5: Settings (Manual-Only Update & Pull Policy, No Card Wrappers) -->
+        <section id="view-settings" class="sp-view">
+          <div class="mb-3">
+            <h6 class="mb-0" style="font-size:14px;">Update &amp; Sync Policy</h6>
+            <div class="small text-secondary">Prevent automatic updates, automatic repository pulls, or silent background rescans.</div>
+          </div>
+
+          <div class="d-flex flex-column gap-2 mb-4">
+            <div class="sp-setting-row">
+              <div>
+                <div style="font-weight:500;">Disable Automatic Software Updates</div>
+                <div class="small text-secondary">SysPulse will never run apt, snap, or flatpak updates automatically. Only manual clicks apply updates.</div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" id="setNoAutoUpdate" checked />
+              </div>
+            </div>
+
+            <div class="sp-setting-row">
+              <div>
+                <div style="font-weight:500;">Disable Automatic Git / Background Pulls</div>
+                <div class="small text-secondary">Block any automatic pull, fetch, or remote sync operations.</div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" id="setNoAutoPull" checked />
+              </div>
+            </div>
+
+            <div class="sp-setting-row">
+              <div>
+                <div style="font-weight:500;">Disable Automatic Background Package Rescan</div>
+                <div class="small text-secondary">Scan software only on initial open or when you manually click Rescan System.</div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" id="setNoAutoRescan" checked />
+              </div>
+            </div>
+
+            <div class="sp-setting-row">
+              <div>
+                <div style="font-weight:500;">Unused Software Idle Threshold (Days)</div>
+                <div class="small text-secondary">Mark packages as unused if not executed or accessed within this many days.</div>
+              </div>
+              <select id="setUnusedDays" class="form-select form-select-sm" style="width:120px;">
+                <option value="7">7 days</option>
+                <option value="14" selected>14 days</option>
+                <option value="30">30 days</option>
+                <option value="60">60 days</option>
+              </select>
+            </div>
+
+            <div class="d-flex justify-content-end pt-1">
+              <sp-button variant="success" size="md" icon="check" label="Save Update & Sync Settings" onclick="saveSettings()"></sp-button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <h6 class="mb-0" style="font-size:14px;">OS Background Update &amp; Crash Popup Controls</h6>
+            <div class="small text-secondary">Stop silent OS auto-update timers and route system crash popups into SysPulse Top-Right Notifications.</div>
+          </div>
+
+          <div class="d-flex flex-column gap-2">
+            <div class="sp-setting-row">
+              <div>
+                <div style="font-weight:500;">Ubuntu / APT Automatic Update Timers</div>
+                <div class="small text-secondary">Status: <span id="aptTimerStateLabel" class="sp-mono">checking...</span></div>
+              </div>
+              <sp-button variant="warning" size="sm" icon="power" label="Disable System Auto-Update Timers" onclick="disableSysAutoUpdates()"></sp-button>
+            </div>
+
+            <div class="sp-setting-row">
+              <div>
+                <div style="font-weight:500;">Center Crash Popups (Apport / Update-Notifier)</div>
+                <div class="small text-secondary">Status: <span id="crashPopupStateLabel" class="sp-mono">checking...</span></div>
+              </div>
+              <sp-button variant="primary" size="sm" icon="bell" label="Route Crash Popups to Top-Right" onclick="suppressCrashPopups()"></sp-button>
             </div>
           </div>
         </section>
@@ -330,14 +511,19 @@
 
   <script>
     const VIEW_META = {
-      overview: { title: 'Live Health', subtitle: 'System health reports, hardware & software records, and process telemetry' },
+      overview: { title: 'Live Health', subtitle: 'System health reports, live CPU & RAM graph, hardware records, and process telemetry' },
       software: { title: 'Software & Duplicates', subtitle: 'Audit installed APT, Snap, Flatpak, and local tools; remove unused or duplicate packages' },
       services: { title: 'Background Services', subtitle: 'Control active systemd daemons consuming memory or slowing boot' },
-      logs: { title: 'Activity Logs', subtitle: 'Structured log profile with clarified action, audit, and telemetry records' }
+      startup: { title: 'Startup Apps', subtitle: 'Enable or disable desktop applications launched automatically on login' },
+      cron: { title: 'Cron Jobs', subtitle: 'Manage scheduled user crontab tasks and inspect system cron jobs' },
+      storage: { title: 'Storage & Cleanup', subtitle: 'Clean temporary caches, desktop trash, APT archives, and journal logs' },
+      notifications: { title: 'Notifications', subtitle: 'Centralized error alerts, crash records, and action status notifications' },
+      logs: { title: 'Activity Logs', subtitle: 'Structured log profile with clarified action, audit, and telemetry records' },
+      settings: { title: 'Settings', subtitle: 'Manual-only update policy, zero auto-pulls, and system notification routing' }
     };
 
-    const INDEX_TO_VIEW = ['overview', 'software', 'services', 'logs'];
-    let state = { packages: [], services: [], auditCounts: {}, metrics: null, history: [], logRows: [], chartCpu: [], chartRam: [], currentView: 'overview' };
+    const INDEX_TO_VIEW = ['overview', 'software', 'services', 'logs', 'settings', 'startup', 'cron', 'storage', 'notifications'];
+    let state = { packages: [], services: [], cron: [], startup: [], storage: [], notifications: [], selectedNotifIds: new Set(), auditCounts: {}, metrics: null, history: [], logRows: [], chartCpu: [], chartRam: [], currentView: 'overview' };
 
     function esc(str) {
       return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -391,8 +577,193 @@
 
     function clearLogs() {
       const source = document.getElementById('logSourceSelect').value;
-      if (!confirm(`Clear ${source} log file?`)) return;
-      sendMsg({ action: 'clear_logs', source });
+      window.AppToast.confirm({
+        title: 'Clear Log File',
+        message: `Clear all entries in the ${source} log file?`,
+        confirmLabel: 'Clear Log',
+        confirmVariant: 'danger',
+        onConfirm: () => sendMsg({ action: 'clear_logs', source })
+      });
+    }
+
+    function copyToClipboard(text, toastLabel) {
+      sendMsg({ action: 'copy_text', text, label: toastLabel || 'Copied to clipboard' });
+    }
+
+    function markAllNotifsRead() {
+      sendMsg({ action: 'mark_notifications_read' });
+      window.AppToast.show({ title: 'Notifications Updated', message: 'All notifications marked as read.', variant: 'success' });
+    }
+
+    function confirmClearNotifications() {
+      window.AppToast.confirm({
+        title: 'Clear All Notifications',
+        message: 'Remove all stored system notifications?',
+        confirmLabel: 'Clear All',
+        confirmVariant: 'danger',
+        onConfirm: () => {
+          state.selectedNotifIds.clear();
+          sendMsg({ action: 'clear_notifications' });
+        }
+      });
+    }
+
+    function toggleSelectAllNotifs() {
+      const visible = getFilteredNotifications();
+      const allSelected = visible.length > 0 && visible.every(n => state.selectedNotifIds.has(n.id));
+      if (allSelected) {
+        visible.forEach(n => state.selectedNotifIds.delete(n.id));
+      } else {
+        visible.forEach(n => state.selectedNotifIds.add(n.id));
+      }
+      renderNotificationsPage();
+    }
+
+    function toggleSingleNotifSelect(id, checked) {
+      if (checked) state.selectedNotifIds.add(id);
+      else state.selectedNotifIds.delete(id);
+      renderNotificationsPage();
+    }
+
+    function formatNotifText(n) {
+      return `[${n.ts}] [${n.level.toUpperCase()}] [${n.category}] ${n.title} — ${n.message}`;
+    }
+
+    function copySingleNotif(id) {
+      const n = state.notifications.find(x => x.id === id);
+      if (!n) return;
+      copyToClipboard(formatNotifText(n), `Copied: ${n.title}`);
+    }
+
+    function copyAllNotifs() {
+      const selected = state.notifications.filter(n => state.selectedNotifIds.has(n.id));
+      const target = selected.length > 0 ? selected : getFilteredNotifications();
+      if (target.length === 0) {
+        return window.AppToast.show({ title: 'Nothing to Copy', message: 'No notifications available.', variant: 'warning' });
+      }
+      const txt = target.map(formatNotifText).join('\n');
+      const lbl = selected.length > 0
+        ? `Copied ${selected.length} selected notification(s)`
+        : `Copied all ${target.length} notification(s)`;
+      copyToClipboard(txt, lbl);
+    }
+
+    function getFilteredNotifications() {
+      const f = document.getElementById('notifLevelFilter') ? document.getElementById('notifLevelFilter').value : 'ALL';
+      const q = document.getElementById('notifSearchInput') ? document.getElementById('notifSearchInput').value.trim().toLowerCase() : '';
+      return (state.notifications || []).filter(n => {
+        if (f === 'UNREAD' && n.read) return false;
+        if ((f === 'danger' || f === 'warning' || f === 'success') && n.level !== f) return false;
+        if (q && !`${n.title} ${n.category} ${n.message}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderNotificationsPage() {
+      const listEl = document.getElementById('notifPageList');
+      if (!listEl) return;
+      const items = getFilteredNotifications();
+
+      const selBtn = document.getElementById('btnSelectAllNotif');
+      if (selBtn) {
+        const allSelected = items.length > 0 && items.every(n => state.selectedNotifIds.has(n.id));
+        const span = selBtn.querySelector('span');
+        if (span) span.textContent = allSelected ? 'Deselect All' : 'Select All';
+      }
+
+      const sumEl = document.getElementById('notifSummaryText');
+      if (sumEl) {
+        const unread = state.notifications.filter(n => !n.read).length;
+        const selCount = state.selectedNotifIds.size;
+        sumEl.textContent = `${state.notifications.length} total • ${unread} unread` + (selCount > 0 ? ` • ${selCount} selected` : '');
+      }
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-secondary small py-5" style="background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:8px;">No notifications match your filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(n => {
+        const cls = n.level === 'danger' ? 'sp-notif-danger'
+          : (n.level === 'warning' ? 'sp-notif-warning'
+          : (n.level === 'success' ? 'sp-notif-success' : 'sp-notif-info'));
+        const isSel = state.selectedNotifIds.has(n.id);
+        return `
+          <div class="sp-notif-item ${cls} ${n.read ? '' : 'unread'} ${isSel ? 'selected' : ''}">
+            <div class="d-flex align-items-start gap-3" style="flex:1; min-width:0;">
+              <input class="form-check-input mt-1" type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleSingleNotifSelect(${n.id}, this.checked)" />
+              <div style="flex:1; min-width:0;">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span style="font-weight:500; font-size:13.5px; color:#1e293b;">${esc(n.title)}</span>
+                  <span class="sp-badge sp-badge-neutral" style="font-size:10.5px;">${esc(n.category)}</span>
+                  ${n.read ? '' : `<span class="sp-badge sp-badge-danger" style="font-size:10.5px;">Unread</span>`}
+                  <span class="sp-mono text-secondary ms-auto" style="font-size:11.5px;">${esc(n.ts)}</span>
+                </div>
+                <div class="small text-secondary" style="word-break:break-word;">${esc(n.message)}</div>
+              </div>
+            </div>
+            <button type="button" class="sp-icon-btn" title="Copy notification" onclick="copySingleNotif(${n.id})">
+              ${window.AppIcon.svg('copy', 14)}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.syspulseUpdateNotifications = function (data) {
+      state.notifications = data.items || [];
+      const unread = data.unread || 0;
+
+      const badge = document.getElementById('notifUnreadBadge');
+      if (badge) {
+        badge.textContent = String(unread);
+        badge.className = 'sp-badge ' + ((unread > 0) ? 'sp-badge-danger' : 'sp-badge-neutral');
+      }
+      const pill = document.getElementById('pillNotif');
+      if (pill) {
+        pill.textContent = String(unread > 0 ? unread : state.notifications.length);
+      }
+
+      renderNotificationsPage();
+    };
+
+    window.syspulseUpdateSettings = function (s) {
+      document.getElementById('setNoAutoUpdate').checked = !!s.no_auto_update;
+      document.getElementById('setNoAutoPull').checked = !!s.no_auto_pull;
+      document.getElementById('setNoAutoRescan').checked = !!s.no_auto_rescan;
+      document.getElementById('setUnusedDays').value = s.unused_days || '14';
+      document.getElementById('aptTimerStateLabel').textContent = s.apt_timer_state || 'unknown';
+      document.getElementById('crashPopupStateLabel').textContent = s.crash_popup_state || 'unknown';
+    };
+
+    function saveSettings() {
+      sendMsg({
+        action: 'save_settings',
+        no_auto_update: document.getElementById('setNoAutoUpdate').checked ? '1' : '0',
+        no_auto_pull: document.getElementById('setNoAutoPull').checked ? '1' : '0',
+        no_auto_rescan: document.getElementById('setNoAutoRescan').checked ? '1' : '0',
+        unused_days: document.getElementById('setUnusedDays').value
+      });
+    }
+
+    function disableSysAutoUpdates() {
+      window.AppToast.confirm({
+        title: 'Disable System Auto-Updates',
+        message: 'Disable apt-daily.timer and apt-daily-upgrade.timer on this system?',
+        confirmLabel: 'Disable Timers',
+        confirmVariant: 'warning',
+        onConfirm: () => sendMsg({ action: 'disable_system_auto_updates' })
+      });
+    }
+
+    function suppressCrashPopups() {
+      window.AppToast.confirm({
+        title: 'Route Crash Popups',
+        message: 'Disable center Ubuntu Apport popups so crash alerts appear inside SysPulse Top-Right Notifications?',
+        confirmLabel: 'Apply Policy',
+        confirmVariant: 'primary',
+        onConfirm: () => sendMsg({ action: 'suppress_crash_popups' })
+      });
     }
 
     function parseLogLine(line) {
@@ -459,12 +830,120 @@
       ];
       document.getElementById('systemRecordsGrid').innerHTML = recs.map(r => `
         <div class="col-6 col-md-4 col-xl-3">
-          <div class="sp-record-item h-100">
+          <div class="sp-record-item h-100" style="background:var(--sp-surface);">
             <div class="sp-record-k">${esc(r.k)}</div>
             <div class="sp-record-v">${esc(r.v)}</div>
           </div>
         </div>
       `).join('');
+    }
+
+    window.syspulseUpdateExtras = function (ext) {
+      state.cron = ext.cron || [];
+      state.startup = ext.startup || [];
+      state.storage = ext.storage || [];
+
+      const pillCron = document.getElementById('pillCron');
+      if (pillCron) pillCron.textContent = String(state.cron.length);
+      const pillSt = document.getElementById('pillStartup');
+      if (pillSt) pillSt.textContent = String(state.startup.filter(a => a.enabled).length);
+
+      renderStartup();
+      renderCron();
+      renderStorage();
+    };
+
+    function renderStartup() {
+      const tbody = document.getElementById('startupTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = state.startup.map(a => {
+        const btn = a.enabled
+          ? window.AppButton.html({ label: 'Disable', variant: 'warning', size: 'sm', icon: 'power', onClick: `toggleStartup('${esc(a.filename)}', '0')` })
+          : window.AppButton.html({ label: 'Enable', variant: 'outline-success', size: 'sm', icon: 'check', onClick: `toggleStartup('${esc(a.filename)}', '1')` });
+        return `<tr>
+          <td><div>${esc(a.name)}</div><div class="small text-secondary text-truncate" style="max-width:260px;">${esc(a.comment)}</div></td>
+          <td class="sp-mono text-secondary">${esc(a.filename)}</td>
+          <td><span class="sp-badge sp-badge-neutral">${esc(a.scope)}</span></td>
+          <td><span class="sp-badge ${a.enabled ? 'sp-badge-ok' : 'sp-badge-warn'}">${a.enabled ? 'enabled' : 'disabled'}</span></td>
+          <td class="sp-mono text-secondary text-truncate" style="max-width:240px;">${esc(a.exec)}</td>
+          <td class="text-end">${btn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderCron() {
+      const tbody = document.getElementById('cronTableBody');
+      if (!tbody) return;
+      if (state.cron.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-secondary py-4">No cron jobs configured.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.cron.map(c => {
+        let ctrls = '<span class="small text-secondary">Read-only</span>';
+        if (c.scope === 'user' && c.id >= 0) {
+          const tBtn = window.AppButton.html({ label: c.enabled ? 'Pause' : 'Enable', variant: c.enabled ? 'warning' : 'outline-success', size: 'sm', icon: 'power', onClick: `sendMsg({action:'toggle_cron', id:'${c.id}'})` });
+          const dBtn = window.AppButton.html({ label: 'Delete', variant: 'outline-danger', size: 'sm', icon: 'trash', onClick: `deleteCron(${c.id})` });
+          ctrls = `<div class="d-inline-flex gap-1">${tBtn}${dBtn}</div>`;
+        }
+        return `<tr>
+          <td><span class="sp-badge ${c.scope === 'user' ? 'sp-badge-ok' : 'sp-badge-neutral'}">${esc(c.scope)}</span></td>
+          <td class="sp-mono">${esc(c.schedule)}</td>
+          <td class="sp-mono text-truncate" style="max-width:340px;">${esc(c.command)}</td>
+          <td class="small text-secondary text-truncate" style="max-width:180px;">${esc(c.source)}</td>
+          <td><span class="sp-badge ${c.enabled ? 'sp-badge-ok' : 'sp-badge-warn'}">${c.enabled ? 'active' : 'paused'}</span></td>
+          <td class="text-end">${ctrls}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderStorage() {
+      const tbody = document.getElementById('storageTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = state.storage.map(st => {
+        const cleanBtn = window.AppButton.html({ label: 'Clean Now', variant: st.requires_root ? 'warning' : 'outline-danger', size: 'sm', icon: 'trash', onClick: `cleanStorage('${esc(st.id)}', '${esc(st.label)}')` });
+        return `<tr>
+          <td><div>${esc(st.label)}</div><div class="small text-secondary">${esc(st.description)}</div></td>
+          <td class="sp-mono text-secondary">${esc(st.path)}</td>
+          <td>${esc(st.size)}</td>
+          <td><span class="sp-badge ${st.requires_root ? 'sp-badge-warn' : 'sp-badge-neutral'}">${st.requires_root ? 'pkexec' : 'user'}</span></td>
+          <td class="text-end">${cleanBtn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function toggleStartup(filename, enable) {
+      sendMsg({ action: 'toggle_startup', filename, enable });
+    }
+
+    function addCronJob() {
+      const schedule = document.getElementById('cronScheduleInput').value.trim();
+      const command = document.getElementById('cronCommandInput').value.trim();
+      if (!schedule || !command) {
+        return window.AppToast.show({ title: 'Cron Input Required', message: 'Provide both a cron schedule and command.', variant: 'warning' });
+      }
+      sendMsg({ action: 'add_cron', schedule, command });
+      document.getElementById('cronScheduleInput').value = '';
+      document.getElementById('cronCommandInput').value = '';
+    }
+
+    function deleteCron(id) {
+      window.AppToast.confirm({
+        title: 'Delete Cron Job',
+        message: 'Remove this scheduled task from your user crontab?',
+        confirmLabel: 'Delete',
+        confirmVariant: 'danger',
+        onConfirm: () => sendMsg({ action: 'delete_cron', id: String(id) })
+      });
+    }
+
+    function cleanStorage(id, label) {
+      window.AppToast.confirm({
+        title: 'Clean Storage',
+        message: `Clean ${label}?`,
+        confirmLabel: 'Clean',
+        confirmVariant: 'warning',
+        onConfirm: () => sendMsg({ action: 'clean_storage', id })
+      });
     }
 
     window.syspulseUpdateMetrics = function (m) {
@@ -704,17 +1183,35 @@
     }
 
     function pkgAction(action, source, name) {
-      if (action === 'uninstall' && !confirm(`Uninstall ${name} (${source})?`)) return;
-      window.AppToast.show({
-        title: action === 'uninstall' ? 'Uninstalling Package' : 'Updating Package',
-        message: `${source}:${name}`,
-        variant: action === 'uninstall' ? 'warning' : 'info'
-      });
+      if (action === 'uninstall') {
+        return window.AppToast.confirm({
+          title: 'Uninstall Package',
+          message: `Remove ${name} (${source}) from this system?`,
+          confirmLabel: 'Uninstall',
+          confirmVariant: 'danger',
+          onConfirm: () => {
+            window.AppToast.show({ title: 'Uninstalling Package', message: `${source}:${name}`, variant: 'warning' });
+            sendMsg({ action, source, name });
+          }
+        });
+      }
+      window.AppToast.show({ title: 'Updating Package', message: `${source}:${name}`, variant: 'info' });
       sendMsg({ action, source, name });
     }
 
     function svcAction(op, unit, scope, category) {
-      if (category === 'essential' && !confirm(`'${unit}' is an ESSENTIAL Linux service. Continue with ${op}?`)) return;
+      if (category === 'essential') {
+        return window.AppToast.confirm({
+          title: 'Essential System Service',
+          message: `'${unit}' is marked essential for desktop stability. Continue with ${op}?`,
+          confirmLabel: 'Proceed',
+          confirmVariant: 'danger',
+          onConfirm: () => {
+            window.AppToast.show({ title: 'Service Control', message: `Running ${op} on ${unit}`, variant: 'info' });
+            sendMsg({ action: 'service', op, unit, scope });
+          }
+        });
+      }
       window.AppToast.show({ title: 'Service Control', message: `Running ${op} on ${unit}`, variant: 'info' });
       sendMsg({ action: 'service', op, unit, scope });
     }
@@ -730,6 +1227,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       window.AppSidebar.mount('sidebarMount', navigateTo);
+      const bellSlot = document.getElementById('bellIconSlot');
+      if (bellSlot) bellSlot.innerHTML = window.AppIcon.svg('bell', 14);
       document.getElementById('kpiRow').innerHTML = [
         window.AppStatCard.render({ idVal: 'kpiRam', idSub: 'kpiRamSub', label: 'RAM Used', icon: 'cpu' }),
         window.AppStatCard.render({ idVal: 'kpiCpu', idSub: 'kpiCpuSub', label: 'CPU Load', icon: 'activity' }),

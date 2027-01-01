@@ -3,6 +3,7 @@
 #include "syspulse/metrics.hpp"
 #include "syspulse/packages.hpp"
 #include "syspulse/services.hpp"
+#include "syspulse/system_extras.hpp"
 
 #include <cstdlib>
 #include <iomanip>
@@ -58,10 +59,14 @@ Package Management:
   uninstall <source> <pkg>       Uninstall package via apt, snap, flatpak, or local-bin
   update [source pkg | all]      Update a specific package or all ecosystems
 
-Background Services:
+Background Services & System Controls:
   services                       List running systemd services grouped by impact & RAM usage
   service <action> <unit> [--user]
                                  Control service (start|stop|enable|disable|stop-disable)
+  cron [list | add <sched> <cmd> | toggle <id> | delete <id>]
+                                 List or manage user/system cron jobs
+  startup                        List autostart desktop applications
+  storage                        Audit cache, trash, apt archives & journal sizes
 
 User Profile & Auth:
   register <username> [--email E] [--role R] [--password P]
@@ -307,6 +312,57 @@ int main(int argc, char** argv) {
     }
 
     if (cmd == "services") return cmd_services();
+
+    if (cmd == "cron") {
+        std::string sub = (argc >= 3) ? argv[2] : "list";
+        if (sub == "add" && argc >= 5) {
+            auto r = syspulse::add_user_cron_job(argv[3], argv[4]);
+            std::cout << r.output << "\n";
+            return r.exit_code;
+        }
+        if (sub == "toggle" && argc >= 4) {
+            auto r = syspulse::toggle_user_cron_job(std::atoi(argv[3]));
+            std::cout << r.output << "\n";
+            return r.exit_code;
+        }
+        if (sub == "delete" && argc >= 4) {
+            auto r = syspulse::delete_user_cron_job(std::atoi(argv[3]));
+            std::cout << r.output << "\n";
+            return r.exit_code;
+        }
+        auto jobs = syspulse::list_cron_jobs();
+        std::cout << "=== Cron Jobs (" << jobs.size() << ") ===\n";
+        for (const auto& j : jobs) {
+            std::cout << "  [" << std::setw(2) << j.id << "] "
+                      << std::left << std::setw(7) << j.scope
+                      << std::setw(18) << j.schedule << " "
+                      << (j.enabled ? "[ON]  " : "[OFF] ")
+                      << j.command << " (" << j.source << ")\n";
+        }
+        return 0;
+    }
+
+    if (cmd == "startup") {
+        auto apps = syspulse::list_startup_apps();
+        std::cout << "=== Startup Applications (" << apps.size() << ") ===\n";
+        for (const auto& a : apps) {
+            std::cout << "  " << (a.enabled ? "[ON]  " : "[OFF] ")
+                      << std::left << std::setw(28) << a.name
+                      << " (" << a.filename << ", " << a.scope << ")\n";
+        }
+        return 0;
+    }
+
+    if (cmd == "storage") {
+        auto items = syspulse::audit_storage_targets();
+        std::cout << "=== Storage & Cache Audit ===\n";
+        for (const auto& st : items) {
+            std::cout << "  " << std::left << std::setw(30) << st.label
+                      << " " << std::setw(12) << syspulse::format_kb(st.size_kb)
+                      << " (" << st.path << ")\n";
+        }
+        return 0;
+    }
 
     if (cmd == "install" && argc >= 4) {
         auto r = syspulse::install_package(argv[2], argv[3], false);

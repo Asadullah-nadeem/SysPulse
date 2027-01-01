@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <pwd.h>
 #include <sstream>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -22,6 +23,9 @@ namespace syspulse {
 std::string home_dir() {
     const char* h = std::getenv("HOME");
     if (h && *h) return std::string(h);
+    if (struct passwd* pw = getpwuid(getuid())) {
+        if (pw->pw_dir && *pw->pw_dir) return std::string(pw->pw_dir);
+    }
     return "/tmp";
 }
 
